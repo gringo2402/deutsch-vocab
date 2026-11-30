@@ -1,4 +1,4 @@
-/* Hausaufgaben module: homework sets. Uses the colour tokens of vocab.css; light and dark follow it. */
+/* Hausaufgaben module: homework sets; also the exercise styles of assets/exercises.js, which classroom.html loads too. Uses the colour tokens of vocab.css; light and dark follow it. */
 .ha-list { margin-top: 8px; }
 .ha-en { color: var(--muted); margin: 0 0 4px; font-size: .93rem; }
 .ha-date { font-size: .8rem; color: var(--muted); margin-top: auto !important; }
@@ -11,11 +11,11 @@
 .ha-progress { font-size: .85rem; color: var(--muted); }
 
 .ha-page { margin: 22px 0; }
-.ha-page > h2 { font-size: 1.25rem; margin: 0 0 2px; padding-bottom: 4px; border-bottom: 2px solid var(--accent); }
+.ha-page > h2, .ha-page > h3 { font-size: 1.25rem; margin: 0 0 2px; padding-bottom: 4px; border-bottom: 2px solid var(--accent); }
 .ha-pageno { font-size: .75rem; font-weight: 600; color: var(--muted); border: 1px solid var(--border); border-radius: 6px; padding: 1px 6px; vertical-align: middle; }
 
 .ha-ex { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 14px 16px; margin: 12px 0; box-shadow: var(--shadow); }
-.ha-ex h3 { margin: 0 0 2px; font-size: 1.05rem; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
+.ha-ex h3, .ha-ex h4 { margin: 0 0 2px; font-size: 1.05rem; display: flex; flex-wrap: wrap; gap: 6px; align-items: baseline; }
 .ha-no { flex: none; display: inline-grid; place-items: center; min-width: 1.6em; height: 1.6em; border-radius: 50%; background: var(--accent); color: var(--accent-fg); font-size: .85rem; }
 .ha-ref { font-size: .7rem; font-weight: 600; border-radius: 4px; padding: 1px 5px; background: var(--lvl-up); color: var(--lvl-up-fg); }
 .ha-marker { color: var(--die); }

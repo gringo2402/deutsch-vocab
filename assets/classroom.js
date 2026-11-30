@@ -3,6 +3,8 @@
    built into data/classroom.json + .js by _build/build_classroom.py (schema in _build/README.md).
    Routing: classroom.html lists all topics; classroom.html#<topic-id> opens one topic.
    Text fields allow two marks: **bold** (the form being taught) and *italic* (German words in English text).
+   A whole-lesson topic can carry the lesson's class exercises (topic.exercises), drawn by assets/exercises.js
+   like the homework sets; typed answers stay in this browser (localStorage key deutsch-cr-ex-<topic-id>).
 */
 (function () {
   'use strict';
@@ -10,6 +12,7 @@
   var TOPICS = (window.VOCAB_CLASSROOM || []).slice().sort(function (a, b) { return b.number - a.number; });
   var app = document.getElementById('app');
   var Speech = window.VocabApp ? window.VocabApp.speech : null;
+  var X = window.Exercises;
   var I = window.I18n || { t: function (k, v, f) { return f != null ? f : k; } };
   function T(k, v, f) { return I.t(k, v, f); }
 
@@ -120,6 +123,8 @@
     });
   }
 
+  function exStore(t) { return 'deutsch-cr-ex-' + t.id; }
+
   /* ---------- views ---------- */
   function listView() {
     document.title = T('cr.doc');
@@ -137,6 +142,8 @@
     var keys = ['purpose', 'logic', 'rules', 'exceptions'];
     if (t.phrases && t.phrases.length) keys.push('phrases');
     if (t.texts && t.texts.length) keys.push('texts');
+    var hasEx = !!(X && t.exercises && t.exercises.pages && t.exercises.pages.length);
+    if (hasEx) keys.push('exercises');
     keys = keys.concat(['mistakes', 'examples', 'selfcheck']);
     if (t.links && t.links.length) keys.push('links');
     keys.push('sources');
@@ -161,6 +168,11 @@
         return '<article class="cr-block"><h3>' + md(x.title) + '</h3><p class="cr-text-note">' + md(x.note) + '</p>' + examples(x.lines) + '</article>';
       }).join(''));
     }
+    if (hasEx) {
+      h += section('exercises', T('cr.exercises'), '<p>' + T('cr.ex.intro') + '</p>' +
+        '<p class="cr-en">' + esc(t.exercises.book) + ' · ' + t.exercises.pages.map(function (p) { return esc(p.page); }).join(', ') + '</p>' +
+        X.tools() + X.pages(t, t.exercises.pages, exStore(t), 3));
+    }
     h += section('mistakes', T('cr.mistakes'), '<ul class="cr-mistakes">' + t.mistakes.map(function (m) {
       return '<li><div class="wrong">✗ ' + md(m.wrong) + '</div><div class="right">✓ ' + md(m.right) + sayBtn(m.right) + '</div>' +
         '<div class="cr-why">' + md(m.why) + '</div></li>';
@@ -178,6 +190,7 @@
     }).join('') + '</ul>');
     app.innerHTML = h;
     wireSelfcheck(t);
+    if (hasEx) X.wire(document.getElementById('exercises'), t, t.exercises.pages, exStore(t));
   }
 
   function route() {
