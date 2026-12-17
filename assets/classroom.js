@@ -125,6 +125,168 @@
 
   function exStore(t) { return 'deutsch-cr-ex-' + t.id; }
 
+  /* ---------- visual layout: adjective endings (topic.visual.kind = "adjective-endings") ----------
+     Colour per adjective ending, matching the gender colours: -er blue (der), -es green (das), -e red (die),
+     -en grey (plural), -em amber. The full tables come from the topic's rule tables (the bold ending in each cell);
+     the grids and the drill use the paradigm below, which must match those tables. */
+  var AE = {
+    CASES: ['Nominativ', 'Akkusativ', 'Dativ', 'Genitiv'], CS: ['N', 'A', 'D', 'G'],
+    G: ['m', 'n', 'f', 'p'], GL: { m: 'maskulin', n: 'neutral', f: 'feminin', p: 'Plural' },
+    DEF: { m: ['der', 'den', 'dem', 'des'], n: ['das', 'das', 'dem', 'des'], f: ['die', 'die', 'der', 'der'], p: ['die', 'die', 'den', 'der'] },
+    IND: { m: ['', 'en', 'em', 'es'], n: ['', '', 'em', 'es'], f: ['e', 'e', 'er', 'er'], p: ['e', 'e', 'en', 'er'] },
+    DW: { m: ['er', 'en', 'em', 'es'], n: ['es', 'es', 'em', 'es'], f: ['e', 'e', 'er', 'er'], p: ['e', 'e', 'en', 'er'] },
+    END: {
+      A: { m: ['e', 'en', 'en', 'en'], n: ['e', 'e', 'en', 'en'], f: ['e', 'e', 'en', 'en'], p: ['en', 'en', 'en', 'en'] },
+      B: { m: ['er', 'en', 'en', 'en'], n: ['es', 'es', 'en', 'en'], f: ['e', 'e', 'en', 'en'], p: ['en', 'en', 'en', 'en'] },
+      C: { m: ['er', 'en', 'em', 'en'], n: ['es', 'es', 'em', 'en'], f: ['e', 'e', 'er', 'er'], p: ['e', 'e', 'en', 'er'] }
+    },
+    STEMS: { A: ['d', 'd', 'd', 'dies', 'jed'], B: ['ein', 'mein', 'dein', 'sein', 'ihr', 'unser', 'kein'] },
+    PREP: [[''], ['für', 'ohne'], ['mit', 'mit', 'aus'], ['wegen', 'trotz']],
+    ADJ: ['neu', 'alt', 'klein', 'gross', 'schön', 'billig', 'modern', 'bequem', 'gut', 'schlecht', 'jung', 'hell', 'warm', 'kalt',
+      'lang', 'kurz', 'ruhig', 'hässlich', 'praktisch', 'gemütlich', 'sauber', 'laut', 'leer', 'rot', 'schwarz', 'weiss', 'blau',
+      'grün', 'eng', 'breit', 'schmal', 'leicht', 'schwer', 'bunt'],
+    // [singular, genitive singular, plural, dative plural]
+    NOUNS: {
+      m: [['Computer', 'Computers', 'Computer', 'Computern'], ['Garten', 'Gartens', 'Gärten', 'Gärten'], ['Schrank', 'Schranks', 'Schränke', 'Schränken'],
+        ['Tisch', 'Tisches', 'Tische', 'Tischen'], ['Stuhl', 'Stuhls', 'Stühle', 'Stühlen'], ['Mantel', 'Mantels', 'Mäntel', 'Mänteln'],
+        ['Laden', 'Ladens', 'Läden', 'Läden'], ['Pullover', 'Pullovers', 'Pullover', 'Pullovern'], ['Bahnhof', 'Bahnhofs', 'Bahnhöfe', 'Bahnhöfen'],
+        ['Kühlschrank', 'Kühlschranks', 'Kühlschränke', 'Kühlschränken'], ['Teppich', 'Teppichs', 'Teppiche', 'Teppichen'], ['Koffer', 'Koffers', 'Koffer', 'Koffern']],
+      n: [['Velo', 'Velos', 'Velos', 'Velos'], ['Zimmer', 'Zimmers', 'Zimmer', 'Zimmern'], ['Auto', 'Autos', 'Autos', 'Autos'],
+        ['Haus', 'Hauses', 'Häuser', 'Häusern'], ['Buch', 'Buches', 'Bücher', 'Büchern'], ['Handy', 'Handys', 'Handys', 'Handys'],
+        ['Fenster', 'Fensters', 'Fenster', 'Fenstern'], ['Restaurant', 'Restaurants', 'Restaurants', 'Restaurants'], ['Sofa', 'Sofas', 'Sofas', 'Sofas'],
+        ['Hemd', 'Hemdes', 'Hemden', 'Hemden'], ['Bett', 'Bettes', 'Betten', 'Betten'], ['Kleid', 'Kleides', 'Kleider', 'Kleidern']],
+      f: [['Lampe', 'Lampe', 'Lampen', 'Lampen'], ['Tasche', 'Tasche', 'Taschen', 'Taschen'], ['Wohnung', 'Wohnung', 'Wohnungen', 'Wohnungen'],
+        ['Jacke', 'Jacke', 'Jacken', 'Jacken'], ['Küche', 'Küche', 'Küchen', 'Küchen'], ['Stadt', 'Stadt', 'Städte', 'Städten'],
+        ['Strasse', 'Strasse', 'Strassen', 'Strassen'], ['Firma', 'Firma', 'Firmen', 'Firmen'], ['Uhr', 'Uhr', 'Uhren', 'Uhren'],
+        ['Bluse', 'Bluse', 'Blusen', 'Blusen'], ['Brücke', 'Brücke', 'Brücken', 'Brücken'], ['Wand', 'Wand', 'Wände', 'Wänden']]
+    }
+  };
+  function aeCellEnd(cell) { var m = /\*\*(e[mnrs]?)\*\*/.exec(cell || ''); return m ? m[1] : ''; }
+  function aeTable(tb) {
+    return '<div class="cr-table-wrap"><table class="ae-table">' + (tb.caption ? '<caption>' + md(tb.caption) + '</caption>' : '') +
+      '<thead><tr>' + tb.head.map(function (h) { return '<th scope="col">' + md(h) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+      tb.rows.map(function (r) {
+        return '<tr>' + r.map(function (c, i) {
+          var e = aeCellEnd(c);
+          return i === 0 ? '<th scope="row">' + md(c) + '</th>' : '<td class="ae-' + (e || 'none') + '">' + md(c) + '</td>';
+        }).join('') + '</tr>';
+      }).join('') + '</tbody></table></div>';
+  }
+  function aeGrid(fn, diff) {
+    var h = '<div class="ae-mini" aria-hidden="true"><div class="h"></div>' + AE.G.map(function (g) { return '<div class="h">' + (g === 'p' ? 'pl' : g) + '</div>'; }).join('');
+    AE.CS.forEach(function (cl, c) {
+      h += '<div class="h">' + cl + '</div>' + AE.G.map(function (g) {
+        var e = fn(g, c);
+        return e ? '<div class="ae-' + e + (diff && diff(g, c) ? ' diff' : '') + '">-' + e + '</div>' : '<div class="h">·</div>';
+      }).join('');
+    });
+    return h + '</div>';
+  }
+  function aeDerEnd(g, c) { var d = AE.DEF[g][c].slice(2); return { r: 'er', s: 'es', m: 'em', n: 'en', e: 'e' }[d] || 'e'; }
+  function aeRuleGrid(kind) {
+    if (kind === 'weak') return aeGrid(function (g, c) { return AE.END.A[g][c]; });
+    if (kind === 'strong') return aeGrid(aeDerEnd, function (g, c) { return c === 3 && (g === 'm' || g === 'n'); });
+    if (kind === 'exception') return aeGrid(function (g, c) { return c === 3 ? AE.END.C[g][c] : ''; }, function (g, c) { return c === 3 && (g === 'm' || g === 'n'); });
+    return '';
+  }
+  function aeTableGrid(k) {
+    return aeGrid(function (g, c) { return AE.END[k][g][c]; }, k === 'A' ? null : function (g, c) { return AE.END[k][g][c] !== AE.END.A[g][c]; });
+  }
+  function aeHero(v) {
+    return '<div class="ae-hero"><p class="ae-lead">' + md(v.hero.lead) + '</p><div class="ae-sig">' + v.hero.rows.map(function (r) {
+      return '<div class="ae-sigrow"><div class="ae-lab">' + md(r.label) + '</div><div class="ae-ph">' + md(r.de) + sayBtn(r.de) + '</div>' +
+        '<div class="ae-note">' + md(r.note) + '</div></div>';
+    }).join('') + '</div></div>';
+  }
+  function aeSections(t, v) {
+    var tables = t.rules.filter(function (r) { return r.table; });
+    var legend = '<div class="ae-legend">' + ['e', 'en', 'er', 'es', 'em'].map(function (e) { return '<span class="ae-' + e + '">-' + e + '</span>'; }).join('') + '</div>';
+    var out = {};
+    out.tables = section('v-tables', v.tables_title, '<p>' + md(v.tables_intro) + '</p>' + legend +
+      tables.map(function (r) { return aeTable(r.table); }).join(''));
+    out.rules = section('v-rules', v.rules_title, '<p>' + md(v.rules_intro) + '</p>' +
+      '<div class="ae-cards">' + v.rules.map(function (r) {
+        return '<article class="ae-card"><h3>' + md(r.title) + '</h3><p>' + md(r.text) + '</p>' + aeRuleGrid(r.grid) + '</article>';
+      }).join('') + '</div>' +
+      '<h3 class="ae-sub">' + md(v.grids_title) + '</h3><p>' + md(v.grids_intro) + '</p>' +
+      '<div class="ae-cards">' + v.grids.map(function (g, i) {
+        return '<article class="ae-card"><h3>' + md(g.title) + '</h3>' + aeTableGrid('ABC'[i]) + '<p>' + md(g.text) + '</p></article>';
+      }).join('') + '</div>' +
+      '<h3 class="ae-sub">' + md(v.flow_title) + '</h3><ol class="ae-flow">' + v.flow.map(function (s) {
+        return '<li><b>' + md(s.title) + '</b><span>' + md(s.text) + '</span></li>';
+      }).join('') + '</ol>');
+    out.drill = section('v-drill', v.drill_title, '<p>' + md(v.drill_intro) + '</p>' +
+      '<div class="ae-types">' + [['A', 'A · der / dieser / jeder'], ['B', 'B · ein / mein / kein'], ['C', 'C · ' + T('cr.drill.noArt')]].map(function (x) {
+        return '<label><input type="checkbox" id="ae-ty-' + x[0] + '" checked> ' + esc(x[1]) + '</label>';
+      }).join('') + '</div>' +
+      '<div class="ae-drill"><div class="ae-meta" id="ae-meta"></div><div class="ae-phrase" id="ae-phrase"></div>' +
+      '<div class="ae-btns" id="ae-btns" role="group" aria-label="' + esc(T('cr.drill.aria')) + '"></div>' +
+      '<div class="ae-fb" id="ae-fb" aria-live="polite"></div>' +
+      '<div class="ae-bar"><span id="ae-score"></span><button type="button" class="ae-next" id="ae-next">' + esc(T('cr.drill.next')) + '</button></div></div>');
+    out.phrases = section('phrases', T('cr.phrases'), '<div class="ae-cols">' + (t.phrases || []).map(function (g) {
+      return '<article class="ae-col"><h3>' + md(g.title) + '</h3><ul>' + g.items.map(function (e) {
+        return '<li><div class="de">' + md(e.de) + sayBtn(e.de) + '</div><div class="ex-en">' + md(e.en) +
+          (e.case ? ' · <span class="ae-case">' + esc(e.case) + '</span>' : '') + '</div></li>';
+      }).join('') + '</ul></article>';
+    }).join('') + '</div>');
+    return out;
+  }
+  function aeWire() {
+    var $ = function (id) { return document.getElementById(id); };
+    if (!$('ae-btns')) return;
+    var pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
+    var cur = null, right = 0, total = 0, count = 0, missed = [];
+    function art(t, g, c, stem) {
+      if (t === 'C') return ['', ''];
+      if (t === 'A') { if (stem !== 'd') return [stem, AE.DW[g][c]]; var a = AE.DEF[g][c]; return [a.slice(0, 2), a.slice(2)]; }
+      return [stem, AE.IND[g][c]];
+    }
+    function fresh() {
+      var ty = ['A', 'B', 'C'].filter(function (k) { return $('ae-ty-' + k).checked; });
+      var t = pick(ty.length ? ty : ['A', 'B', 'C']), g = pick(AE.G), c = Math.floor(Math.random() * 4);
+      var n = pick(AE.NOUNS[g === 'p' ? pick(['m', 'n', 'f']) : g]);
+      var stem = '';
+      if (t === 'A') { stem = pick(AE.STEMS.A); if (g === 'p' && stem === 'jed') stem = 'all'; }
+      if (t === 'B') { stem = pick(AE.STEMS.B); if (g === 'p' && stem === 'ein') stem = 'kein'; }
+      var a = art(t, g, c, stem);
+      var noun = g === 'p' ? (c === 2 ? n[3] : n[2]) : (c === 3 && g !== 'f' ? n[1] : n[0]);
+      return { t: t, g: g, c: c, a1: a[0], a2: a[1], e: AE.END[t][g][c], adj: pick(AE.ADJ), noun: noun, prep: pick(AE.PREP[c]) };
+    }
+    function why(q) {
+      var d = AE.DEF[q.g][q.c];
+      if (q.t === 'C') {
+        if (q.c === 3 && (q.g === 'm' || q.g === 'n')) return T('cr.drill.exc');
+        return T('cr.drill.r2none', { der: d, e: q.e });
+      }
+      if (q.t === 'B' && q.a2 === '') return T('cr.drill.r2art', { art: esc(q.a1), der: d, e: q.e });
+      return T(q.e === 'e' ? 'cr.drill.r1e' : 'cr.drill.r1en', { art: esc(q.a1 + q.a2) });
+    }
+    function draw() {
+      count++;
+      cur = (count % 3 === 0 && missed.length) ? missed.shift() : fresh();
+      $('ae-meta').textContent = AE.CASES[cur.c] + ' · ' + AE.GL[cur.g] + ' · ' + T('cr.drill.table', { t: cur.t }) + (cur.again ? ' · ' + T('cr.drill.again') : '');
+      var w = cur.a1 + cur.a2;
+      $('ae-phrase').innerHTML = (cur.prep ? '<span class="ae-prep">' + esc(cur.prep) + '</span> ' : '') + (w ? esc(w) + ' ' : '') +
+        esc(cur.adj) + '<span class="ae-gap">?</span> ' + esc(cur.noun);
+      $('ae-btns').innerHTML = ['e', 'en', 'er', 'es', 'em'].map(function (o) { return '<button type="button" class="ae-' + o + '" data-o="' + o + '">-' + o + '</button>'; }).join('');
+      $('ae-fb').innerHTML = '';
+    }
+    $('ae-btns').addEventListener('click', function (ev) {
+      var b = ev.target.closest('button');
+      if (!b || !cur || b.disabled) return;
+      var ok = b.getAttribute('data-o') === cur.e;
+      total++;
+      if (ok) right++; else { var m = {}; for (var k in cur) m[k] = cur[k]; m.again = true; missed.push(m); }
+      Array.prototype.forEach.call($('ae-btns').children, function (x) { x.disabled = true; if (x.getAttribute('data-o') === cur.e) x.classList.add('right'); });
+      $('ae-phrase').querySelector('.ae-gap').textContent = cur.e;
+      $('ae-fb').innerHTML = '<b>' + esc(ok ? T('cr.correct') : T('cr.drill.wrong', { e: cur.e })) + '</b> ' + why(cur);
+      $('ae-score').textContent = T('cr.drill.score', { right: right, total: total });
+      $('ae-next').focus();
+    });
+    $('ae-next').addEventListener('click', draw);
+    draw();
+  }
+
   /* ---------- views ---------- */
   function listView() {
     document.title = T('cr.doc');
@@ -139,26 +301,42 @@
 
   function topicView(t) {
     document.title = t.title + ' · ' + T('list.classroom.title');
-    var keys = ['purpose', 'logic', 'rules', 'exceptions'];
-    if (t.phrases && t.phrases.length) keys.push('phrases');
+    var vis = t.visual && t.visual.kind === 'adjective-endings' ? t.visual : null;
+    var V = vis ? aeSections(t, vis) : null;
+    var keys = vis ? ['v-tables', 'v-rules', 'v-drill', 'phrases', 'rules', 'exceptions'] : ['purpose', 'logic', 'rules', 'exceptions'];
+    if (vis && !(t.phrases && t.phrases.length)) keys.splice(3, 1);
+    if (!vis && t.phrases && t.phrases.length) keys.push('phrases');
     if (t.texts && t.texts.length) keys.push('texts');
     var hasEx = !!(X && t.exercises && t.exercises.pages && t.exercises.pages.length);
     if (hasEx) keys.push('exercises');
     keys = keys.concat(['mistakes', 'examples', 'selfcheck']);
     if (t.links && t.links.length) keys.push('links');
     keys.push('sources');
-    var toc = keys.map(function (k) { return [k, T('cr.' + k)]; });
+    var tocKey = { 'v-tables': 'cr.tables', 'v-rules': 'cr.twoRules', 'v-drill': 'cr.drill' };
+    var toc = keys.map(function (k) { return [k, T(tocKey[k] || 'cr.' + k)]; });
     var h = '<p class="crumbs cr-back"><a href="#">' + esc(T('cr.back')) + '</a></p>' +
       '<div class="cr-head"><span class="status ready">' + esc(T('cr.topic', { n: t.number })) + ' · ' + esc(t.level) + '</span>' +
       '<h2 class="cr-title">' + md(t.title) + '</h2><p class="cr-en">' + md(t.title_en) + ' · ' + esc(T('cr.addedLower', { d: date(t.added) })) + '</p>' +
       '<nav class="cr-toc no-print" aria-label="' + esc(T('cr.sec.aria')) + '">' + toc.map(function (s) {
         return '<a class="btn" href="#' + esc(t.id) + '/' + s[0] + '">' + s[1] + '</a>';
       }).join('') + '</nav></div>';
-    h += section('purpose', T('cr.purpose'), paras(t.purpose));
-    h += section('logic', T('cr.logic'), '<ul class="cr-logic">' + t.logic.map(function (p) { return '<li>' + md(p) + '</li>'; }).join('') + '</ul>');
-    h += section('rules', T('cr.rules'), t.rules.map(function (r, i) { return block(t, r, i + 1); }).join(''));
+    if (vis) {
+      // Visual layout: the summary first (signal band, colour tables, two rules, drill, phrases), then the detail.
+      // The rule tables are shown in colour above, so the rule blocks below leave them out.
+      h += aeHero(vis) + V.tables + V.rules + V.drill + (t.phrases && t.phrases.length ? V.phrases : '');
+      h += section('rules', T('cr.rules'), t.rules.map(function (r, i) {
+        var copy = {};
+        for (var k in r) copy[k] = r[k];
+        delete copy.table;
+        return block(t, copy, i + 1);
+      }).join(''));
+    } else {
+      h += section('purpose', T('cr.purpose'), paras(t.purpose));
+      h += section('logic', T('cr.logic'), '<ul class="cr-logic">' + t.logic.map(function (p) { return '<li>' + md(p) + '</li>'; }).join('') + '</ul>');
+      h += section('rules', T('cr.rules'), t.rules.map(function (r, i) { return block(t, r, i + 1); }).join(''));
+    }
     h += section('exceptions', T('cr.exceptions'), t.exceptions.map(function (r) { return block(t, r); }).join(''));
-    if (t.phrases && t.phrases.length) {
+    if (!vis && t.phrases && t.phrases.length) {
       h += section('phrases', T('cr.phrases'), t.phrases.map(function (g) {
         return '<article class="cr-block"><h3>' + md(g.title) + '</h3>' + examples(g.items) + '</article>';
       }).join(''));
@@ -190,6 +368,7 @@
     }).join('') + '</ul>');
     app.innerHTML = h;
     wireSelfcheck(t);
+    if (vis) aeWire();
     if (hasEx) X.wire(document.getElementById('exercises'), t, t.exercises.pages, exStore(t));
   }
 
