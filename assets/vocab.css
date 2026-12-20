@@ -265,6 +265,8 @@ a.hub-card:hover { border-color: var(--accent); }
 .hub-card h2 { margin: 0; font-size: 1.25rem; }
 .hub-card p { margin: 0; color: var(--muted); }
 .hub-card.coming { opacity: .7; }
+.book-head { font-size: 1.2rem; margin: 26px 0 -6px; padding-bottom: 4px; border-bottom: 2px solid var(--accent); }
+.book-head span { font-weight: normal; color: var(--muted); font-size: .95rem; }
 .status { align-self: flex-start; font-size: .75rem; font-weight: 700; padding: .1em .55em; border-radius: 6px; background: var(--surface-2); color: var(--muted); }
 .status.ready { background: var(--lvl-b1); color: var(--lvl-b1-fg); }
 .info h2 { font-size: 1.1rem; margin: 24px 0 8px; }

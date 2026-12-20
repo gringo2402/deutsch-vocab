@@ -277,6 +277,7 @@
     var sExtra = extra.map(function (f) {
       var c = present(f.get);
       var vals = Object.keys(c).sort();
+      if (st.extra[f.key] && !c[st.extra[f.key]]) delete st.extra[f.key];  // saved value no longer in the data
       return select(f.key, f.label, [['', T('f.all', { label: f.label.toLowerCase() })]].concat(vals.map(function (v) { return [v, (f.show ? f.show(v) : v) + ' (' + c[v] + ')']; })), st.extra[f.key]);
     });
 

@@ -5,7 +5,9 @@
      reference, "also in A/B/C" links, word-field tag, a badge when the example is not from the book, and the
      synonyms line under the translation (German, ordered by Goethe level by the build; CH/DE/AT tag for regional words).
    - Renders the batches' tips (small tasks from the book) above the list, answers hidden until asked.
-   - Filter values are language-neutral (lesson number, batch number); show() turns them into labels.
+   - Filter values are language-neutral (book level + lesson number, batch number); show() turns them into labels.
+     Lesson numbers repeat across books (A2.2 and B1.2 both have Lektion 8-14), so a lesson always carries its
+     book level (A2.2, B1.1, B1.2; _build/books.py), and the value "B1.2 08" sorts by book, then lesson.
    Notes and tips allow *italic* for German words.
 */
 (function () {
@@ -25,10 +27,12 @@
   function meta() { return window.VOCAB_LWS_META || META; }
   function short(iso) { return I.date ? I.date(iso, { day: 'numeric', month: 'short', year: 'numeric' }) : iso; }
 
-  function lessonValue(e) { return String(e.lesson); }
+  function lessonKey(level, lesson) { return (level || '') + ' ' + (lesson < 10 ? '0' : '') + lesson; }
+  function lessonValue(e) { return lessonKey(e.book_level, e.lesson); }
+  function lessonLabel(level, lesson) { return (level ? level + ' · ' : '') + T('lws.lesson', { n: lesson }); }
   function lessonShow(v) {
-    var b = meta().filter(function (x) { return String(x.lesson) === v; })[0] || {};
-    return T('lws.lesson', { n: v }) + (b.lesson_title ? ' · ' + b.lesson_title : '');
+    var b = meta().filter(function (x) { return lessonKey(x.level, x.lesson) === v; })[0] || {};
+    return lessonLabel(b.level, b.lesson) + (b.lesson_title ? ' · ' + b.lesson_title : '');
   }
   function batchValue(e) { return String(e.batch); }
   function batchShow(v) {
@@ -38,10 +42,10 @@
 
   function tips(list, box) {
     if (!box) return;
-    list = list.slice().sort(function (a, b) { return a.lesson - b.lesson || a.batch - b.batch; }).filter(function (b) { return b.tips && b.tips.length; });
+    list = list.slice().sort(function (a, b) { return lessonKey(a.level, a.lesson).localeCompare(lessonKey(b.level, b.lesson)) || a.batch - b.batch; }).filter(function (b) { return b.tips && b.tips.length; });
     box.innerHTML = list.map(function (b) {
       return b.tips.map(function (t) {
-        return '<details class="lws-tip"><summary>💡 ' + esc(T('lws.tip')) + ' · ' + esc(T('lws.lesson', { n: b.lesson })) + ': <span lang="de">' + md(t.text) + '</span></summary>' +
+        return '<details class="lws-tip"><summary>💡 ' + esc(T('lws.tip')) + ' · ' + esc(lessonLabel(b.level, b.lesson)) + ': <span lang="de">' + md(t.text) + '</span></summary>' +
           '<p class="lws-tip-en">' + md(t.text_en) + '</p>' +
           '<p lang="de"><span class="lws-tag">' + esc(T('lws.example')) + '</span> ' + md(t.example) + '</p>' +
           '<button type="button" class="btn lws-show" aria-expanded="false">' + esc(T('lws.showAnswer')) + '</button>' +

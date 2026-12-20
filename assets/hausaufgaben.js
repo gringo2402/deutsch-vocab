@@ -8,7 +8,9 @@
 (function () {
   'use strict';
 
-  var SETS = (window.VOCAB_HAUSAUFGABEN || []).slice().sort(function (a, b) { return b.no - a.no; });
+  var LEVELS = ['A2.2', 'B1.1', 'B1.2'];  // book levels in teaching order, as in _build/books.py
+  // Newest first: latest book level on top, then the highest set number (numbers run per series).
+  var SETS = (window.VOCAB_HAUSAUFGABEN || []).slice().sort(function (a, b) { return LEVELS.indexOf(b.level) - LEVELS.indexOf(a.level) || b.no - a.no; });
   var app = document.getElementById('app');
   var Speech = window.VocabApp ? window.VocabApp.speech : null;
   var X = window.Exercises;
@@ -30,17 +32,32 @@
   }
   function store(set) { return 'deutsch-ha-' + set.id; }
 
+  // Book names for the level headings, as in _build/books.py. The list is sorted by level (newest first).
+  var BOOKS = { 'A2.2': 'Schritte plus Neu 4', 'B1.1': 'Schritte plus Neu 5', 'B1.2': 'Schritte plus Neu 6' };
+  function byBook(list, card) {
+    var out = '', cur = null;
+    list.forEach(function (x) {
+      if (x.level !== cur) {
+        if (cur !== null) out += '</div>';
+        cur = x.level;
+        out += '<h2 class="book-head">' + esc(cur) + (BOOKS[cur] ? ' <span>· ' + esc(BOOKS[cur]) + '</span>' : '') + '</h2><div class="hub ha-list">';
+      }
+      out += card(x);
+    });
+    return out + (cur !== null ? '</div>' : '');
+  }
+
   /* ---------- views ---------- */
   function listView() {
     document.title = T('ha.doc');
     if (!SETS.length) { app.innerHTML = '<p>' + esc(T('ha.none')) + '</p>'; return; }
-    app.innerHTML = '<div class="hub ha-list">' + SETS.map(function (s) {
+    app.innerHTML = byBook(SETS, function (s) {
       return '<a class="hub-card" href="#' + esc(s.id) + '">' +
         '<span class="status ready">' + esc(T('ha.set', { n: s.no }) + ' · ' + T('ha.items', { n: X.count(s.pages) })) + '</span>' +
         '<h2>' + md(s.title) + '</h2><p class="ha-en">' + md(s.title_en) + '</p>' +
         '<p>' + esc(s.book) + ' · ' + s.pages.map(function (p) { return esc(p.page); }).join(', ') + '</p>' +
         '<p class="ha-date">' + esc(T('ha.added', { d: date(s.added) })) + '</p></a>';
-    }).join('') + '</div>';
+    });
   }
 
   function setView(set) {
