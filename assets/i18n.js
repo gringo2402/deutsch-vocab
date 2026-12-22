@@ -84,7 +84,9 @@
       try { window.localStorage.setItem(KEY, s.value); } catch (e) { /* private mode: the choice lasts until reload */ }
       var u = new URL(window.location.href);
       if (!stored()) u.searchParams.set('lang', s.value);
-      window.location.replace(u.toString());
+      // Same address: replace() would only jump to the #topic without loading the page in the new language.
+      if (u.toString() === window.location.href) window.location.reload();
+      else window.location.replace(u.toString());
     });
     wrap.appendChild(document.createTextNode('🌐 '));
     wrap.appendChild(s);
